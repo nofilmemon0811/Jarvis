@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>J.A.R.V.I.S. Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#020816; --panel:rgba(5,20,46,.78); --line:rgba(30,190,255,.38);
+  --cyan:#19d3ff; --blue:#2b8cff; --amber:#ffb020; --green:#3dffb0; --red:#ff4057; --violet:#a078ff;
+  --text:#d6ecff; --dim:#7fa6c8; --glow:0 0 14px rgba(25,211,255,.35);
+  --accent:25,211,255;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:
+    radial-gradient(1200px 700px at 50% 35%,rgba(20,90,180,.28),transparent 70%),
+    radial-gradient(800px 500px at 90% 100%,rgba(10,60,140,.25),transparent 70%),
+    var(--bg);
+  color:var(--text);font-family:'Rajdhani',system-ui,sans-serif;font-size:15px;
+  display:grid;grid-template-rows:64px 1fr 66px;height:100vh;overflow:hidden;
+}
+body::before{ /* faint grid */
+  content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(rgba(25,211,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(25,211,255,.05) 1px,transparent 1px);
+  background-size:42px 42px;
+}
+h1,h2,h3,.orb-title,.tab,.big{font-family:'Orbitron',sans-serif}
+
+/* ---------- header ---------- */
+header{display:flex;align-items:center;gap:18px;padding:0 18px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(6,28,62,.85),rgba(3,12,30,.6));position:relative;z-index:2}
+.logo{display:flex;align-items:center;gap:12px}
+.logo svg{width:38px;height:38px;filter:drop-shadow(0 0 8px var(--cyan))}
+.logo b{font-family:'Orbitron',system-ui,sans-serif;letter-spacing:.28em;font-size:20px;color:#fff;text-shadow:var(--glow)}
+.logo small{display:block;font-size:11px;letter-spacing:.3em;color:var(--cyan);margin-top:1px}
+.clock{font-family:'Orbitron',system-ui,sans-serif;line-height:1.25;border-left:1px solid var(--line);padding-left:16px}
+.clock small{display:block;font-size:10px;color:var(--dim);letter-spacing:.12em}
+.clock span{font-size:18px;color:#fff}
+nav{display:flex;gap:6px;margin:0 auto}
+.tab{background:rgba(10,40,85,.55);border:1px solid var(--line);color:var(--dim);padding:10px 26px;
+  font-size:12px;letter-spacing:.14em;cursor:pointer;transform:skewX(-14deg);transition:.2s}
+.tab span{display:inline-block;transform:skewX(14deg)}
+.tab:hover{color:#fff}
+.tab.on{background:linear-gradient(180deg,rgba(25,211,255,.5),rgba(20,110,210,.6));color:#fff;box-shadow:var(--glow)}
+.hstat{display:flex;align-items:center;gap:10px;border:1px solid var(--line);padding:6px 14px;background:rgba(8,40,70,.5)}
+.hstat i{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+.hstat.bad i{background:var(--red);box-shadow:0 0 10px var(--red)}
+.hstat small{display:block;font-size:10px;color:var(--dim);letter-spacing:.14em}
+.hstat b{font-size:12px;letter-spacing:.06em;color:var(--green);font-family:'Orbitron',system-ui,sans-serif}
+.hstat.bad b{color:var(--red)}
+.bell{position:relative;cursor:pointer;font-size:20px;padding:4px 8px}
+.bell em{position:absolute;top:-4px;right:-2px;background:var(--red);color:#fff;font-style:normal;font-size:11px;
+  min-width:17px;height:17px;border-radius:9px;display:none;align-items:center;justify-content:center;font-family:'Rajdhani',system-ui,sans-serif;font-weight:700}
+.bell em.on{display:flex}
+.cmdr{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--dim);letter-spacing:.1em}
+.cmdr b{display:block;color:#fff;font-family:'Orbitron',system-ui,sans-serif;font-size:13px}
+.avatar{width:40px;height:40px;border-radius:50%;border:2px solid var(--cyan);display:grid;place-items:center;
+  font-family:'Orbitron',system-ui,sans-serif;font-weight:700;background:radial-gradient(circle,#0b3a72,#04132b);box-shadow:var(--glow)}
+
+/* ---------- layout ---------- */
+main{position:relative;z-index:1;padding:12px;min-height:0;overflow:hidden}
+.view{display:none;height:100%}
+.view.on{display:grid}
+#v-cmd{grid-template-columns:minmax(240px,300px) minmax(360px,1fr) minmax(260px,310px) minmax(220px,255px);gap:12px}
+.col{display:flex;flex-direction:column;gap:12px;min-height:0}
+.panel{position:relative;background:var(--panel);border:1px solid var(--line);padding:12px 14px;min-height:0;
+  box-shadow:inset 0 0 28px rgba(20,120,220,.12),0 0 18px rgba(0,60,140,.25);backdrop-filter:blur(3px)}
+.panel::before,.panel::after{content:"";position:absolute;width:14px;height:14px;pointer-events:none;border:2px solid var(--cyan)}
+.panel::before{top:-1px;left:-1px;border-right:0;border-bottom:0}
+.panel::after{bottom:-1px;right:-1px;border-left:0;border-top:0}
+.panel h2{font-size:12px;letter-spacing:.16em;color:#fff;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.panel h2 small{font-family:'Rajdhani',system-ui,sans-serif;font-size:12px;color:var(--cyan);letter-spacing:.08em;font-weight:600}
+.grow{flex:1;overflow:auto}
+.scroll{overflow:auto;min-height:0}
+.scroll::-webkit-scrollbar{width:5px}.scroll::-webkit-scrollbar-thumb{background:rgba(25,211,255,.3)}
+.btn{background:rgba(25,211,255,.12);border:1px solid var(--cyan);color:#fff;padding:5px 12px;font:600 12px 'Rajdhani',system-ui,sans-serif;
+  letter-spacing:.1em;cursor:pointer;transition:.15s}
+.btn:hover{background:rgba(25,211,255,.3);box-shadow:var(--glow)}
+.btn.go{background:linear-gradient(180deg,#27a8ff,#1466d8);border-color:#6fd0ff}
+.btn.no{border-color:rgba(255,255,255,.3);background:transparent;color:var(--dim)}
+.btn.red{border-color:var(--red);background:rgba(255,64,87,.15)}
+.empty{color:var(--dim);font-size:13px;padding:8px 2px;font-style:italic}
+
+/* agent overview */
+.ov{display:flex;gap:12px;align-items:center}
+.ring{position:relative;width:96px;height:96px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-family:'Orbitron',system-ui,sans-serif;font-size:19px;color:var(--green)}
+.ring small{position:absolute;left:0;right:0;bottom:19px;text-align:center;font-size:8px;letter-spacing:.14em;color:var(--dim)}
+.kv{flex:1;font-size:13px}
+.kv div{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px dashed rgba(25,211,255,.12)}
+.kv span{color:var(--dim)}.kv b{color:#fff;font-weight:600}
+/* tools */
+.tool{display:flex;align-items:center;gap:9px;padding:3px 0;font-size:14px}
+.tool i{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);flex:none}
+.tool.run i{background:var(--amber);box-shadow:0 0 12px var(--amber);animation:blink .5s infinite alternate}
+.tool.run{color:var(--amber)}
+.tool em{margin-left:auto;font-style:normal;font-size:11px;color:var(--dim)}
+.tool.bad i{background:var(--red);box-shadow:0 0 8px var(--red)}
+@keyframes blink{to{opacity:.25}}
+/* expenses */
+.bar{margin:6px 0}.bar div{display:flex;justify-content:space-between;font-size:13px}
+.bar u{display:block;height:5px;margin-top:3px;background:rgba(25,211,255,.12);text-decoration:none}
+.bar u i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan));box-shadow:var(--glow)}
+.total{font-family:'Orbitron',system-ui,sans-serif;font-size:20px;color:#fff;margin-bottom:4px}
+.total small{font-family:'Rajdhani',system-ui,sans-serif;font-size:12px;color:var(--dim)}
+
+/* ---------- center ---------- */
+.orbbox{position:relative;flex:1;min-height:240px;padding:0;overflow:hidden}
+#orb{position:absolute;inset:0;width:100%;height:100%}
+.orb-head{position:absolute;top:14px;left:18px;z-index:2}
+.orb-head h3{font-size:24px;letter-spacing:.06em;color:#fff;text-shadow:var(--glow)}
+.orb-head small{color:var(--cyan);letter-spacing:.2em;font-size:12px;font-family:'Orbitron',system-ui,sans-serif}
+.orb-title{position:absolute;left:0;right:0;top:50%;transform:translateY(-58%);text-align:center;z-index:2;pointer-events:none}
+.orb-title b{display:block;font-size:clamp(34px,4.6vw,62px);letter-spacing:.08em;color:#eaf8ff;
+  text-shadow:0 0 18px rgba(var(--accent),.9),0 0 46px rgba(var(--accent),.6);font-weight:900}
+.orb-title span{display:block;font-size:clamp(16px,2vw,26px);letter-spacing:.32em;color:rgb(var(--accent));margin-top:2px;font-weight:700;text-shadow:0 0 14px rgba(var(--accent),.8)}
+.orb-title small{display:block;margin-top:8px;font-size:12px;letter-spacing:.2em;color:var(--dim)}
+.orb-foot{position:absolute;bottom:10px;left:18px;font-size:12px;letter-spacing:.14em;color:var(--dim);z-index:2}
+.orb-foot b{color:var(--green);margin-left:8px;font-family:'Orbitron',system-ui,sans-serif}
+.voicebox{flex:none;display:grid;grid-template-columns:1fr 150px;gap:12px;align-items:center}
+.voicebox h3{font-size:15px;letter-spacing:.16em;color:#fff}
+.voicebox .st{color:var(--cyan);letter-spacing:.2em;font-size:13px;font-family:'Orbitron',system-ui,sans-serif;margin-bottom:2px}
+#wave{width:100%;height:62px;display:block}
+.caption{min-height:22px;font-size:16px;text-align:center;color:#fff;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.caption.dim{color:var(--dim)}
+.states{display:flex;flex-direction:column;gap:8px}
+.states div{display:flex;align-items:center;gap:10px;font-family:'Orbitron',system-ui,sans-serif;font-size:10.5px;letter-spacing:.12em;color:var(--dim)}
+.states i{width:20px;height:20px;border-radius:50%;border:1px solid var(--dim);flex:none}
+.states div.on{color:#fff}
+.states div.on i{border-color:rgb(var(--accent));background:rgba(var(--accent),.25);box-shadow:0 0 12px rgba(var(--accent),.8)}
+.typebar{display:flex;gap:8px;margin-top:8px}
+.typebar input{flex:1;background:rgba(3,14,34,.9);border:1px solid var(--line);color:#fff;padding:8px 12px;font:500 15px 'Rajdhani',system-ui,sans-serif;outline:none}
+.typebar input:focus{border-color:var(--cyan);box-shadow:var(--glow)}
+
+/* tasks */
+.task{display:flex;align-items:flex-start;gap:10px;padding:7px 0;border-bottom:1px solid rgba(25,211,255,.1);cursor:pointer}
+.task .ck{width:18px;height:18px;border:1.5px solid var(--cyan);flex:none;margin-top:2px;display:grid;place-items:center;font-size:13px;color:#001}
+.task.done .ck{background:var(--green);border-color:var(--green)}
+.task.done .t{text-decoration:line-through;color:var(--dim)}
+.task .t{font-size:14.5px;line-height:1.2}
+.task small{display:block;color:var(--dim);font-size:12px}
+/* ops */
+.op{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid rgba(25,211,255,.1);font-size:13.5px}
+.op .ic{width:26px;height:26px;border:1px solid var(--cyan);display:grid;place-items:center;flex:none;font-size:13px}
+.op.run .ic{border-color:var(--amber);color:var(--amber);animation:blink .6s infinite alternate}
+.op.err .ic{border-color:var(--red);color:var(--red)}
+.op b{display:block;color:#fff;font-weight:600}
+.op small{color:var(--dim);display:block;word-break:break-word;font-size:12px}
+.op .ms{margin-left:auto;color:var(--green);font-size:12px;white-space:nowrap}
+/* approvals */
+.need{border:1px solid rgba(255,176,32,.5);background:rgba(255,176,32,.07);padding:8px 10px;margin-bottom:8px}
+.need b{display:block;color:#fff;font-size:14px}
+.need small{display:block;color:var(--dim);margin:2px 0 6px;font-size:12.5px;max-height:48px;overflow:hidden}
+.need .row{display:flex;gap:8px}
+/* side right */
+.qa{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:8px;padding:12px;background:rgba(12,50,100,.5);
+  border:1px solid var(--line);color:#fff;font:600 13px 'Orbitron',system-ui,sans-serif;letter-spacing:.08em;cursor:pointer;text-align:left}
+.qa:hover{border-color:var(--cyan);box-shadow:var(--glow)}
+.qa span{font-size:20px;filter:drop-shadow(0 0 6px var(--cyan))}
+.vc{display:flex;gap:8px;padding:6px 0;font-size:13.5px;cursor:pointer;color:var(--text)}
+.vc:hover{color:var(--cyan)}
+.vc i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--cyan);flex:none;margin-top:4px}
+.note{padding:6px 0;border-bottom:1px solid rgba(25,211,255,.1);font-size:13.5px}
+
+/* ---------- footer ---------- */
+footer{position:relative;z-index:2;display:flex;align-items:center;gap:18px;padding:0 18px;border-top:1px solid var(--line);
+  background:linear-gradient(0deg,rgba(6,28,62,.85),rgba(3,12,30,.6))}
+.fi{display:flex;align-items:center;gap:10px;font-size:13px;white-space:nowrap}
+.fi small{display:block;font-size:10px;color:var(--dim);letter-spacing:.14em}
+.fi b{font-size:14px;color:#fff}
+.fi .ico{font-size:24px}
+.talk{flex:1;max-width:520px;margin:0 auto;height:46px;border:1px solid var(--cyan);cursor:pointer;color:#fff;
+  background:linear-gradient(180deg,rgba(25,211,255,.18),rgba(20,100,210,.28));font-size:17px;letter-spacing:.2em;
+  display:flex;align-items:center;justify-content:center;gap:14px;box-shadow:var(--glow);transition:.2s;
+  clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%)}
+.talk:hover{background:linear-gradient(180deg,rgba(25,211,255,.4),rgba(20,100,210,.5))}
+.talk.live{background:linear-gradient(180deg,rgba(255,64,87,.5),rgba(180,20,50,.5));border-color:var(--red);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 28px rgba(255,64,87,.7)}}
+.sw{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;user-select:none}
+.sw input{display:none}
+.sw u{width:38px;height:20px;border-radius:10px;border:1px solid var(--cyan);position:relative;text-decoration:none;background:rgba(3,14,34,.8);transition:.2s}
+.sw u::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--dim);transition:.2s}
+.sw input:checked+u{background:rgba(25,211,255,.3)}
+.sw input:checked+u::after{left:20px;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+
+/* ---------- transcript + settings views ---------- */
+#v-log,#v-set{grid-template-columns:1fr;max-width:900px;margin:0 auto;width:100%}
+.log{display:flex;flex-direction:column;gap:12px;height:100%;overflow:auto;padding:4px}
+.msg{max-width:78%;padding:10px 14px;border:1px solid var(--line);background:rgba(8,36,76,.6);font-size:16px;line-height:1.3}
+.msg.me{align-self:flex-end;background:rgba(25,211,255,.14);border-color:var(--cyan)}
+.msg .chips{margin-top:6px;display:flex;flex-wrap:wrap;gap:5px}
+.msg .chips span{font-size:11px;letter-spacing:.06em;border:1px solid var(--amber);color:var(--amber);padding:1px 7px;font-family:'Orbitron',system-ui,sans-serif}
+.form{display:grid;grid-template-columns:200px 1fr;gap:14px 16px;align-items:center;max-width:720px}
+.form label{color:var(--dim);letter-spacing:.1em;font-size:13px}
+.form input,.form select{background:rgba(3,14,34,.9);border:1px solid var(--line);color:#fff;padding:8px 10px;font:500 15px 'Rajdhani',system-ui,sans-serif;outline:none;width:100%}
+.hint{font-size:13px;color:var(--dim);grid-column:1/-1}
+
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:rgba(4,20,46,.96);border:1px solid var(--cyan);
+  padding:10px 20px;z-index:20;box-shadow:var(--glow);opacity:0;pointer-events:none;transition:.25s;max-width:80vw}
+.toast.on{opacity:1}
+
+/* ---------- responsive ---------- */
+@media(max-width:1180px){
+  body{grid-template-rows:64px 1fr 66px}
+  #v-cmd{grid-template-columns:1fr 1fr;overflow:auto;align-content:start}
+  .orbcol{grid-column:1/-1;order:-1}
+  .orbbox{min-height:320px}
+  main{overflow:auto}
+  .hstat,.cmdr div{display:none}
+}
+@media(max-width:720px){
+  body{height:auto;min-height:100vh;overflow:auto}
+  main{overflow:visible}
+  header{flex-wrap:wrap;height:auto;padding:8px 12px;gap:8px}
+  body{grid-template-rows:auto 1fr auto}
+  nav{order:5;width:100%;justify-content:center}.tab{padding:8px 14px}
+  #v-cmd{grid-template-columns:1fr}
+  .clock{display:none}
+  footer{flex-wrap:wrap;height:auto;padding:8px 12px;gap:10px}
+  .talk{max-width:none;order:-1;flex-basis:100%}
+  .fi.wx,.fi.net{display:none}
+  .voicebox{grid-template-columns:1fr}.states{flex-direction:row;flex-wrap:wrap}
+  .form{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 48 48" fill="none" stroke="#19d3ff" stroke-width="2.4"><path d="M24 3 43 14v20L24 45 5 34V14z"/><path d="M24 12 35 18v12L24 36 13 30V18z" stroke-width="2"/><circle cx="24" cy="24" r="4" fill="#19d3ff"/></svg>
+    <div><b>J.A.R.V.I.S.</b><small>COMMAND CENTER</small></div>
+  </div>
+  <div class="clock"><small id="date">—</small><span id="time">--:--:--</span></div>
+  <nav>
+    <button class="tab on" data-v="cmd"><span>COMMAND CENTER</span></button>
+    <button class="tab" data-v="log"><span>TRANSCRIPT</span></button>
+    <button class="tab" data-v="set"><span>SETTINGS</span></button>
+  </nav>
+  <div class="hstat" id="sysstat"><i></i><div><small>SYSTEM STATUS</small><b id="sysmsg">CHECKING…</b></div></div>
+  <div class="bell" id="bell" title="Pending approvals">🔔<em id="bellN">0</em></div>
+  <div class="cmdr"><div>COMMANDER<b id="cmdrName">Commander</b></div><div class="avatar" id="avatar">C</div></div>
+</header>
+
+<main>
+  <!-- ================= COMMAND CENTER ================= -->
+  <section class="view on" id="v-cmd">
+    <div class="col">
+      <div class="panel">
+        <h2>AGENT OVERVIEW</h2>
+        <div class="ov">
+          <div class="ring">
+            <svg width="96" height="96" viewBox="0 0 96 96"><circle cx="48" cy="48" r="40" fill="none" stroke="rgba(25,211,255,.15)" stroke-width="8"/>
+              <circle id="ringArc" cx="48" cy="48" r="40" fill="none" stroke="#3dffb0" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 251.3" style="filter:drop-shadow(0 0 6px #3dffb0);transition:.6s"/></svg>
+            <b id="ringPct">—</b><small>TASKS DONE</small>
+          </div>
+          <div class="kv">
+            <div><span>Model</span><b id="kModel">—</b></div>
+            <div><span>Tools</span><b id="kTools">—</b></div>
+            <div><span>Memory</span><b id="kMem">—</b></div>
+            <div><span>Storage</span><b id="kStore">—</b></div>
+            <div><span>Open tasks</span><b id="kOpen">—</b></div>
+            <div><span>Last reply</span><b id="kLat">—</b></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel grow scroll">
+        <h2>AGENT TOOLS <small id="toolCount"></small></h2>
+        <div id="toolList"></div>
+      </div>
+      <div class="panel">
+        <h2>EXPENSES <small>LAST 7 DAYS</small></h2>
+        <div id="expBox"><div class="empty">No expenses yet. Say “I spent 1500 on lunch”.</div></div>
+      </div>
+    </div>
+
+    <div class="col orbcol">
+      <div class="panel orbbox">
+        <div class="orb-head"><h3>JARVIS</h3><small>AI CORE ONLINE</small></div>
+        <canvas id="orb"></canvas>
+        <div class="orb-title"><b>JARVIS</b><span>AI CORE</span><small id="modelTag">v1.0</small></div>
+        <div class="orb-foot">STATUS <b id="orbStatus">STANDBY</b></div>
+      </div>
+      <div class="panel">
+        <div class="voicebox">
+          <div>
+            <div class="st" id="coreSt">J.A.R.V.I.S. AI CORE</div>
+            <h3 id="coreMode">STANDBY</h3>
+            <canvas id="wave"></canvas>
+            <div class="caption dim" id="caption">Say “Hey Jarvis”, or tap the mic to talk.</div>
+          </div>
+          <div class="states" id="stateList">
+            <div data-s="listening"><i></i>LISTENING</div>
+            <div data-s="thinking"><i></i>THINKING</div>
+            <div data-s="executing"><i></i>EXECUTING</div>
+            <div data-s="speaking"><i></i>SPEAKING</div>
+          </div>
+        </div>
+        <form class="typebar" id="typeForm"><input id="typeIn" autocomplete="off" placeholder="…or type a command and press Enter"><button class="btn go">SEND</button></form>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="panel" style="flex:1.1" >
+        <h2>ACTIVE TASKS <button class="btn" id="newTask">+ NEW</button></h2>
+        <div class="scroll" id="taskList" style="max-height:100%"></div>
+      </div>
+      <div class="panel" style="flex:1">
+        <h2>CURRENT OPERATIONS <small id="opCount">IDLE</small></h2>
+        <div class="scroll" id="opList"><div class="empty">Nothing running. Give me a command.</div></div>
+      </div>
+      <div class="panel" style="flex:none;max-height:36%">
+        <h2>NEEDS YOU <small id="needCount">0</small></h2>
+        <div class="scroll" id="needList" style="max-height:170px"><div class="empty">No approvals waiting.</div></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="panel">
+        <h2>QUICK ACTIONS</h2>
+        <button class="qa" id="qaVoice"><span>🎙</span>VOICE COMMAND</button>
+        <button class="qa" id="qaBrief"><span>📋</span>BRIEF ME</button>
+        <button class="qa" id="qaType"><span>⌨</span>TYPE COMMAND</button>
+      </div>
+      <div class="panel grow scroll">
+        <h2>VOICE COMMANDS <small>TAP TO RUN</small></h2>
+        <div id="vcList"></div>
+      </div>
+      <div class="panel" style="max-height:30%">
+        <h2>NOTES</h2>
+        <div class="scroll" id="noteList" style="max-height:130px"><div class="empty">No notes yet.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TRANSCRIPT ================= -->
+  <section class="view" id="v-log"><div class="panel" style="height:100%"><h2>CONVERSATION TRANSCRIPT</h2><div class="log" id="log" style="height:calc(100% - 30px)"></div></div></section>
+
+  <!-- ================= SETTINGS ================= -->
+  <section class="view" id="v-set">
+    <div class="panel">
+      <h2>SETTINGS</h2>
+      <div class="form">
+        <label>COMMANDER NAME</label><input id="sName">
+        <label>YOUR CITY (WEATHER)</label><input id="sCity" placeholder="e.g. Hyderabad">
+        <label>SPEECH RECOGNITION</label>
+        <select id="sLang">
+          <option value="en-US">English (US)</option><option value="en-GB">English (UK)</option>
+          <option value="en-IN">English (India)</option><option value="ur-PK">Urdu (Pakistan)</option>
+          <option value="hi-IN">Hindi (India)</option><option value="ar-SA">Arabic</option>
+        </select>
+        <label>JARVIS VOICE</label><select id="sVoice"></select>
+        <label>SPEAKING SPEED</label><input id="sRate" type="range" min="0.7" max="1.4" step="0.05">
+        <div class="hint">Voice input works in Chrome and Edge (needs HTTPS or localhost). Urdu voice output depends on voices installed on your device; if none exists, Jarvis replies in text and speaks with the best available voice.</div>
+        <label>TEST VOICE</label><div><button class="btn" id="sTest">SPEAK SAMPLE</button> <button class="btn red" id="sReset">NEW SESSION (CLEAR MEMORY VIEW)</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="logo" style="gap:8px"><svg viewBox="0 0 48 48" fill="none" stroke="#19d3ff" stroke-width="3" style="width:30px;height:30px"><path d="M24 3 43 14v20L24 45 5 34V14z"/><circle cx="24" cy="24" r="4" fill="#19d3ff"/></svg>
+    <div class="fi"><div><small>JARVIS OS</small><b id="uptime">—</b></div></div></div>
+  <div class="fi wx"><span class="ico">⛅</span><div><small>WEATHER</small><b id="wx">—</b></div></div>
+  <div class="fi net"><span class="ico">📶</span><div><small>NETWORK</small><b id="net">—</b></div></div>
+  <button class="talk big" id="talk"><span id="talkIco">🎙</span><span id="talkTxt">TALK TO JARVIS</span></button>
+  <label class="sw"><input type="checkbox" id="tSpeak" checked><u></u>Speak responses</label>
+  <label class="sw"><input type="checkbox" id="tHands"><u></u>Hands-free</label>
+  <label class="sw"><input type="checkbox" id="tWake"><u></u>Wake word</label>
+  <button class="btn red" id="stopBtn">■ STOP</button>
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================ helpers */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+function h(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null) e.append(k.nodeType ? k : document.createTextNode(k));
+  return e;
+}
+const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set: (k, v) => localStorage.setItem(k, JSON.stringify(v)) };
+function toast(msg, ms = 3200) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), ms); }
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
+
+/* ============================================================ state */
+const S = {
+  sid: store.get('jarvis.sid', null) || (() => { const i = uid(); store.set('jarvis.sid', i); return i; })(),
+  cfg: Object.assign({ name: 'Commander', city: 'Karachi', lang: 'en-US', voice: '', rate: 1, speak: true, hands: false, wake: false }, store.get('jarvis.cfg', {})),
+  state: 'idle', busy: false, listening: false, speaking: false, abort: null, rec: null,
+  lastMs: null, tools: [], ops: [], transcript: store.get('jarvis.log', []),
+};
+const saveCfg = () => store.set('jarvis.cfg', S.cfg);
+const API = (p, o = {}) => fetch(p, o).then(async r => { if (!r.ok) { let m = r.statusText; try { m = (await r.json()).detail || m; } catch {} throw new Error(m); } return r.json(); });
+const q = p => `${p}${p.includes('?') ? '&' : '?'}session_id=${encodeURIComponent(S.sid)}`;
+
+/* ============================================================ UI state machine */
+const COLORS = { idle: [25, 211, 255], listening: [25, 211, 255], thinking: [255, 176, 32], executing: [160, 120, 255], speaking: [61, 255, 176] };
+const LABEL = { idle: 'STANDBY', listening: 'LISTENING', thinking: 'THINKING', executing: 'EXECUTING', speaking: 'SPEAKING' };
+let curColor = [...COLORS.idle];
+function setState(s) {
+  S.state = s;
+  $('#coreMode').textContent = LABEL[s];
+  $('#orbStatus').textContent = s === 'idle' ? 'STANDBY' : LABEL[s];
+  $$('#stateList div').forEach(d => d.classList.toggle('on', d.dataset.s === s));
+  const live = s === 'listening';
+  $('#talk').classList.toggle('live', live);
+  $('#talkTxt').textContent = live ? 'LISTENING… TAP TO STOP' : 'TALK TO JARVIS';
+  $('#talkIco').textContent = live ? '⏺' : '🎙';
+}
+function caption(text, dim = false) { const c = $('#caption'); c.textContent = text; c.classList.toggle('dim', dim); }
+
+/* ============================================================ orb + waveform (canvas) */
+const orb = $('#orb'), octx = orb.getContext('2d');
+const wave = $('#wave'), wctx = wave.getContext('2d');
+const PTS = []; for (let i = 0; i < 520; i++) { const y = 1 - (i / 519) * 2, r = Math.sqrt(1 - y * y), th = i * 2.399963; PTS.push([Math.cos(th) * r, y, Math.sin(th) * r]); }
+let rot = 0, level = 0, audioLevel = 0, analyser = null, freq = null, micStream = null, actx = null;
+function fit(c, ctx) { const d = devicePixelRatio || 1, w = c.clientWidth, hgt = c.clientHeight; if (c.width !== Math.round(w * d) || c.height !== Math.round(hgt * d)) { c.width = Math.round(w * d); c.height = Math.round(hgt * d); } ctx.setTransform(d, 0, 0, d, 0, 0); return [w, hgt]; }
+
+function frame(t) {
+  // colour tween
+  const target = COLORS[S.state] || COLORS.idle;
+  for (let i = 0; i < 3; i++) curColor[i] += (target[i] - curColor[i]) * 0.08;
+  const [r, g, b] = curColor.map(Math.round);
+  document.documentElement.style.setProperty('--accent', `${r},${g},${b}`);
+
+  if (analyser && S.state === 'listening') {
+    analyser.getByteFrequencyData(freq);
+    let sum = 0; for (let i = 0; i < 40; i++) sum += freq[i]; audioLevel = Math.min(1, sum / 40 / 140);
+  } else audioLevel *= 0.9;
+  const tgt = S.state === 'listening' ? 0.15 + audioLevel * 0.9
+    : S.state === 'speaking' ? 0.45 + 0.35 * Math.abs(Math.sin(t / 150))
+    : S.state === 'thinking' ? 0.35 + 0.12 * Math.sin(t / 220)
+    : S.state === 'executing' ? 0.55 + 0.1 * Math.sin(t / 90) : 0.1;
+  level += (tgt - level) * 0.12;
+  rot += 0.004 + level * 0.012;
+
+  /* ---- orb ---- */
+  const [W, H] = fit(orb, octx), cx = W / 2, cy = H * 0.47, R = Math.min(W, H) * 0.27 * (1 + level * 0.07);
+  octx.clearRect(0, 0, W, H);
+  const gl = octx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 2.4);
+  gl.addColorStop(0, `rgba(${r},${g},${b},${0.28 + level * 0.3})`); gl.addColorStop(1, 'rgba(0,0,0,0)');
+  octx.fillStyle = gl; octx.fillRect(0, 0, W, H);
+  // platform rings
+  for (let i = 0; i < 4; i++) { octx.strokeStyle = `rgba(${r},${g},${b},${0.5 - i * 0.1})`; octx.lineWidth = 1.4; octx.beginPath(); octx.ellipse(cx, cy + R * 1.5, R * (1.1 + i * 0.28), R * (0.2 + i * 0.05), 0, 0, 7); octx.stroke(); }
+  // light beam
+  const bm = octx.createLinearGradient(0, cy + R, 0, cy + R * 1.5); bm.addColorStop(0, `rgba(${r},${g},${b},.35)`); bm.addColorStop(1, 'rgba(0,0,0,0)');
+  octx.fillStyle = bm; octx.fillRect(cx - R * 0.5, cy + R, R, R * 0.5);
+  // wireframe meridians + latitudes
+  octx.lineWidth = 1;
+  for (let k = 0; k < 8; k++) { const a = rot + k * Math.PI / 8; octx.strokeStyle = `rgba(${r},${g},${b},.22)`; octx.beginPath(); octx.ellipse(cx, cy, Math.abs(Math.cos(a)) * R, R, 0, 0, 7); octx.stroke(); }
+  for (let k = -2; k <= 2; k++) { const lat = k * 0.5, rr = R * Math.cos(lat); octx.strokeStyle = `rgba(${r},${g},${b},.2)`; octx.beginPath(); octx.ellipse(cx, cy + R * Math.sin(lat) * 0.95, rr, rr * 0.28, 0, 0, 7); octx.stroke(); }
+  // points
+  const cr = Math.cos(rot * 1.3), sr = Math.sin(rot * 1.3), tilt = 0.35, ct = Math.cos(tilt), st = Math.sin(tilt);
+  for (const [x, y, z] of PTS) {
+    const x1 = x * cr + z * sr, z1 = -x * sr + z * cr, y1 = y * ct - z1 * st, z2 = y * st + z1 * ct;
+    const al = 0.15 + 0.85 * (z2 + 1) / 2, sz = 0.8 + 1.4 * (z2 + 1) / 2 + level;
+    octx.fillStyle = `rgba(${r},${g},${b},${al})`; octx.fillRect(cx + x1 * R - sz / 2, cy + y1 * R - sz / 2, sz, sz);
+  }
+  // core glow
+  const core = octx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.7); core.addColorStop(0, `rgba(${r},${g},${b},${0.35 + level * 0.3})`); core.addColorStop(1, 'rgba(0,0,0,0)');
+  octx.fillStyle = core; octx.beginPath(); octx.arc(cx, cy, R * 0.8, 0, 7); octx.fill();
+  // orbit rings
+  [[rot * 0.7 + 0.5, 1.5, 0.48, '255,176,32', 2.6], [-rot * 0.5 - 0.4, 1.38, 0.42, `${r},${g},${b}`, 1.8]].forEach(([ang, ax, ay, col, lw]) => {
+    octx.save(); octx.translate(cx, cy); octx.rotate(ang);
+    octx.shadowColor = `rgb(${col})`; octx.shadowBlur = 12; octx.strokeStyle = `rgba(${col},.85)`; octx.lineWidth = lw;
+    octx.beginPath(); octx.ellipse(0, 0, R * ax, R * ay, 0, 0, 7); octx.stroke();
+    const p = t / 900 * (ax > 1.4 ? 1 : -1.3); octx.fillStyle = '#fff'; octx.beginPath(); octx.arc(Math.cos(p) * R * ax, Math.sin(p) * R * ay, 3.2, 0, 7); octx.fill();
+    octx.restore();
+  });
+
+  /* ---- waveform ---- */
+  const [ww, wh] = fit(wave, wctx), bars = 72, bw = ww / bars; wctx.clearRect(0, 0, ww, wh);
+  for (let i = 0; i < bars; i++) {
+    let v;
+    if (S.state === 'listening' && analyser) v = (freq[Math.floor(i / bars * 48) + 1] || 0) / 255 * 1.15;
+    else if (S.state === 'speaking') v = 0.18 + 0.6 * Math.abs(Math.sin(t / 130 + i * 0.5) * Math.sin(t / 310 + i * 0.17));
+    else if (S.state === 'thinking' || S.state === 'executing') { const p = (t / 16) % (bars + 12) - 6; v = 0.07 + 0.85 * Math.exp(-((i - p) ** 2) / 14); }
+    else v = 0.05 + 0.03 * Math.sin(t / 500 + i * 0.3);
+    const edge = 1 - Math.pow(Math.abs(i - bars / 2) / (bars / 2), 2.2) * 0.75, bh = Math.max(2, v * wh * edge);
+    wctx.fillStyle = `rgba(${r},${g},${b},${0.45 + v * 0.55})`; wctx.shadowColor = `rgb(${r},${g},${b})`; wctx.shadowBlur = 6;
+    wctx.fillRect(i * bw + 1, wh / 2 - bh / 2, Math.max(1, bw - 2.2), bh);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+async function startMeter() {
+  try {
+    if (!micStream) micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') await actx.resume();
+    analyser = actx.createAnalyser(); analyser.fftSize = 256; freq = new Uint8Array(analyser.frequencyBinCount);
+    actx.createMediaStreamSource(micStream).connect(analyser);
+  } catch { analyser = null; }
+}
+function stopMeter() { if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; } analyser = null; }
+
+/* ============================================================ speech: output (TTS) */
+let voices = [];
+function loadVoices() {
+  voices = speechSynthesis.getVoices();
+  const sel = $('#sVoice'); sel.innerHTML = '';
+  sel.append(h('option', { value: '' }, 'Auto (match reply language)'));
+  voices.forEach(v => sel.append(h('option', { value: v.voiceURI }, `${v.name} (${v.lang})`)));
+  sel.value = S.cfg.voice;
+}
+if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+function pickVoice(text) {
+  if (S.cfg.voice) { const v = voices.find(v => v.voiceURI === S.cfg.voice); if (v) return v; }
+  const urdu = /[\u0600-\u06FF]/.test(text);
+  const prefs = urdu ? ['ur', 'hi', 'ar'] : [S.cfg.lang.slice(0, 2), 'en'];
+  for (const p of prefs) { const v = voices.find(v => v.lang.toLowerCase().startsWith(p)); if (v) return v; }
+  return null;
+}
+function speak(text, done) {
+  if (!S.cfg.speak || !('speechSynthesis' in window)) return done && done();
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text), v = pickVoice(text);
+  if (v) { u.voice = v; u.lang = v.lang; } else u.lang = /[\u0600-\u06FF]/.test(text) ? 'ur-PK' : S.cfg.lang;
+  u.rate = Number(S.cfg.rate) || 1;
+  u.onstart = () => { S.speaking = true; setState('speaking'); };
+  const end = () => { if (!S.speaking && S.state !== 'speaking') { /* cancelled */ } S.speaking = false; if (S.state === 'speaking') setState('idle'); done && done(); };
+  u.onend = end; u.onerror = end;
+  speechSynthesis.speak(u);
+}
+function stopSpeaking() { if ('speechSynthesis' in window) speechSynthesis.cancel(); S.speaking = false; }
+
+/* ============================================================ speech: input (STT) */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let manualStop = false;
+async function startListening() {
+  if (!SR) return toast('Voice input needs Chrome or Edge. You can type commands instead.');
+  if (S.listening || S.busy) return;
+  stopSpeaking(); manualStop = false;
+  const rec = new SR(); S.rec = rec;
+  rec.lang = S.cfg.lang; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+  let finalText = '';
+  rec.onstart = () => { S.listening = true; setState('listening'); caption(S.cfg.wake ? 'Say “Hey Jarvis …”' : 'Listening…', true); };
+  rec.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) { const tr = e.results[i][0].transcript; if (e.results[i].isFinal) finalText += tr; else interim += tr; }
+    caption(finalText + interim);
+  };
+  rec.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { manualStop = true; toast('Microphone permission blocked. Allow it in the browser address bar.'); }
+    else if (e.error === 'network') { manualStop = true; toast('Speech service unreachable (needs internet).'); }
+  };
+  rec.onend = () => {
+    S.listening = false; stopMeter();
+    const text = finalText.trim();
+    if (text && !manualStop) return onUtterance(text);
+    if (S.state === 'listening') setState('idle');
+    if (S.cfg.hands && !manualStop && !S.busy && !S.speaking) setTimeout(startListening, 350);
+    else if (!S.busy) caption('Say “Hey Jarvis”, or tap the mic to talk.', true);
+  };
+  await startMeter();
+  try { rec.start(); } catch { /* already started */ }
+}
+function stopListening() { manualStop = true; if (S.rec) try { S.rec.stop(); } catch {} S.listening = false; stopMeter(); if (S.state === 'listening') setState('idle'); }
+
+function onUtterance(text) {
+  if (S.cfg.wake) {
+    const m = text.match(/\b(hey |ok |okay )?(jarvis|jarvish|jaarvis|جارویس)\b[,.\s]*/i);
+    if (!m) { caption('(ignored: no wake word)', true); return S.cfg.hands ? setTimeout(startListening, 300) : setState('idle'); }
+    text = text.replace(m[0], '').trim();
+    if (!text) { speak('Yes?', () => S.cfg.hands && startListening()); return; }
+  }
+  send(text);
+}
+
+/* ============================================================ agent call (streaming) */
+async function send(text) {
+  if (S.busy) return;
+  S.busy = true; S.ops = []; renderOps(); caption(text);
+  logMsg('me', text); setState('thinking');
+  const ctrl = new AbortController(); S.abort = ctrl;
+  const usedTools = []; let reply = '', failed = false;
+  try {
+    const res = await fetch('/api/chat/stream', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal, body: JSON.stringify({ session_id: S.sid, message: text, city: S.cfg.city }) });
+    if (!res.ok) { let m = res.statusText; try { m = (await res.json()).detail || m; } catch {} throw new Error(m); }
+    const rd = res.body.getReader(), dec = new TextDecoder(); let buf = '';
+    while (true) {
+      const { value, done } = await rd.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (line) handleEvent(JSON.parse(line), usedTools, x => reply = x, () => failed = true); }
+    }
+  } catch (e) {
+    failed = true;
+    if (e.name === 'AbortError') { toast('Stopped.'); reply = ''; } else { toast('Error: ' + e.message, 6000); logMsg('bot', '⚠ ' + e.message); }
+  }
+  S.busy = false; S.abort = null; $('#opCount').textContent = S.ops.length ? 'DONE' : 'IDLE';
+  if (reply && !failed) {
+    logMsg('bot', reply, usedTools); caption(reply); setState('idle');
+    speak(reply, () => { if (S.cfg.hands) startListening(); });
+  } else { setState('idle'); if (S.cfg.hands && !failed) startListening(); }
+  refreshAll();
+}
+function handleEvent(ev, used, setReply, setFail) {
+  if (ev.type === 'status') setState(ev.state);
+  else if (ev.type === 'tool_start') {
+    setState('executing'); used.push(ev.tool);
+    S.ops.push({ id: ev.id, tool: ev.tool, args: ev.args, status: 'run' }); renderOps(); markTool(ev.tool, 'run');
+  } else if (ev.type === 'tool_end') {
+    const o = S.ops.find(o => o.id === ev.id); if (o) { o.status = ev.ok ? 'ok' : 'err'; o.ms = ev.ms; o.result = ev.result; }
+    renderOps(); markTool(ev.tool, ev.ok ? 'ok' : 'bad'); refreshAll(true);
+  } else if (ev.type === 'final') {
+    S.lastMs = ev.ms; setReply(ev.reply); (ev.approvals || []).forEach(() => {}); toast(ev.approvals?.length ? 'Approval needed: review the draft in “Needs You”.' : '', ev.approvals?.length ? 4000 : 1);
+  } else if (ev.type === 'error') { setFail(); toast(ev.message, 7000); logMsg('bot', '⚠ ' + ev.message); }
+}
+
+/* ============================================================ rendering */
+const ICON = { add_task: '✚', list_tasks: '☰', complete_task: '✔', add_note: '✎', search_notes: '🔍', log_expense: '＄', expense_summary: '📊', remember_preference: '🧠', get_weather: '☁', web_search: '🌐', calculate: '∑', draft_email: '✉', get_datetime: '⏱' };
+const NICE = t => t.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+function argSummary(a) { return Object.values(a || {}).filter(v => v !== null && v !== '').map(String).join(' · ').slice(0, 90) || '—'; }
+function renderOps() {
+  const box = $('#opList'); box.innerHTML = '';
+  if (!S.ops.length) { box.append(h('div', { class: 'empty' }, 'Nothing running. Give me a command.')); $('#opCount').textContent = 'IDLE'; return; }
+  const run = S.ops.filter(o => o.status === 'run').length; $('#opCount').textContent = run ? `${run} RUNNING` : 'DONE';
+  S.ops.forEach(o => box.append(h('div', { class: 'op ' + (o.status === 'run' ? 'run' : o.status === 'err' ? 'err' : '') },
+    h('div', { class: 'ic' }, o.status === 'err' ? '✖' : ICON[o.tool] || '⚙'),
+    h('div', {}, h('b', {}, NICE(o.tool)), h('small', {}, argSummary(o.args))),
+    h('div', { class: 'ms' }, o.status === 'run' ? '…' : o.status === 'err' ? 'ERROR' : o.ms + ' ms'))));
+}
+function renderTools() {
+  const box = $('#toolList'); box.innerHTML = '';
+  S.tools.forEach(t => box.append(h('div', { class: 'tool', id: 'tool-' + t }, h('i'), NICE(t), h('em', {}, 'ONLINE'))));
+  $('#toolCount').textContent = S.tools.length + ' READY';
+}
+function markTool(name, st) {
+  const e = $('#tool-' + name); if (!e) return;
+  e.classList.remove('run', 'bad'); if (st === 'run') e.classList.add('run'); if (st === 'bad') e.classList.add('bad');
+  e.querySelector('em').textContent = st === 'run' ? 'RUNNING' : st === 'bad' ? 'ERROR' : 'DONE';
+  if (st !== 'run') setTimeout(() => { e.classList.remove('bad'); e.querySelector('em').textContent = 'ONLINE'; }, 2500);
+}
+function renderTasks(tasks) {
+  const box = $('#taskList'); box.innerHTML = '';
+  if (!tasks.length) return box.append(h('div', { class: 'empty' }, 'No tasks. Say “Add a task to call the supplier tomorrow at 4”.'));
+  tasks.forEach(t => box.append(h('div', { class: 'task' + (t.status === 'done' ? ' done' : ''), onclick: async () => { await API(q(`/api/tasks/${t.id}/toggle`), { method: 'POST' }); refreshAll(); } },
+    h('div', { class: 'ck' }, t.status === 'done' ? '✓' : ''),
+    h('div', { class: 't' }, t.title, t.due ? h('small', {}, 'Due ' + fmtDue(t.due)) : null))));
+}
+function fmtDue(d) { const x = new Date(d); return isNaN(x) ? d : x.toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+function renderExp(sum) {
+  const box = $('#expBox'); box.innerHTML = '';
+  if (!sum.by_category.length) return box.append(h('div', { class: 'empty' }, 'No expenses yet. Say “I spent 1500 on lunch”.'));
+  box.append(h('div', { class: 'total' }, sum.grand_total.toLocaleString(), h('small', {}, ' total')));
+  const max = Math.max(...sum.by_category.map(c => c.total));
+  sum.by_category.slice(0, 5).forEach(c => box.append(h('div', { class: 'bar' }, h('div', {}, h('span', {}, NICE(c.category)), h('b', {}, c.total.toLocaleString())), h('u', {}, h('i', { style: `width:${c.total / max * 100}%` })))));
+}
+function renderNotes(n) { const b = $('#noteList'); b.innerHTML = ''; if (!n.length) return b.append(h('div', { class: 'empty' }, 'No notes yet.')); n.slice(0, 8).forEach(x => b.append(h('div', { class: 'note' }, x.text))); }
+function renderNeeds(list) {
+  const b = $('#needList'); b.innerHTML = '';
+  $('#needCount').textContent = list.length; const bn = $('#bellN'); bn.textContent = list.length; bn.classList.toggle('on', list.length > 0);
+  if (!list.length) return b.append(h('div', { class: 'empty' }, 'No approvals waiting.'));
+  list.forEach(a => b.append(h('div', { class: 'need' },
+    h('b', {}, `Email to ${a.to}`), h('small', {}, `${a.subject} — ${a.body}`),
+    h('div', { class: 'row' },
+      h('button', { class: 'btn go', onclick: () => resolve(a.id, true) }, 'APPROVE'),
+      h('button', { class: 'btn no', onclick: () => resolve(a.id, false) }, 'DECLINE')))));
+}
+async function resolve(id, approve) {
+  try {
+    const r = await API(q(`/api/approvals/${id}`), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ approve }) });
+    if (approve && r.mailto) { toast('Approved. Opening your mail app to send…'); location.href = r.mailto; } else toast('Declined.');
+  } catch (e) { toast(e.message); }
+  refreshAll();
+}
+function logMsg(who, text, tools = []) {
+  S.transcript.push({ who, text, tools, t: Date.now() }); S.transcript = S.transcript.slice(-80); store.set('jarvis.log', S.transcript); renderLog();
+}
+function renderLog() {
+  const b = $('#log'); b.innerHTML = '';
+  if (!S.transcript.length) b.append(h('div', { class: 'empty' }, 'Your conversation will appear here.'));
+  S.transcript.forEach(m => b.append(h('div', { class: 'msg ' + (m.who === 'me' ? 'me' : '') }, m.text, m.tools?.length ? h('div', { class: 'chips' }, [...new Set(m.tools)].map(t => h('span', {}, NICE(t)))) : null)));
+  b.scrollTop = b.scrollHeight;
+}
+
+/* ============================================================ data refresh */
+async function refreshAll(light) {
+  try {
+    const [d, st, ap] = await Promise.all([API(q('/api/dashboard')), API(q('/api/status')), API(q('/api/approvals'))]);
+    renderTasks(d.tasks); renderExp(d.expense_summary); renderNotes(d.notes); renderNeeds(ap.approvals);
+    const tot = st.tasks_open + st.tasks_done, pct = tot ? Math.round(st.tasks_done / tot * 100) : null;
+    $('#ringPct').textContent = pct === null ? '—' : pct + '%';
+    $('#ringArc').setAttribute('stroke-dasharray', `${(pct || 0) / 100 * 251.3} 251.3`);
+    $('#kModel').textContent = st.model.replace('-versatile', ''); $('#kTools').textContent = st.tools.length; $('#kMem').textContent = st.messages + ' msgs'; $('#kStore').textContent = ({ postgres: 'Permanent', sqlite: 'Local file', 'sqlite-temporary': 'TEMPORARY' })[st.storage] || st.storage;
+    $('#kOpen').textContent = st.tasks_open; $('#kLat').textContent = S.lastMs ? (S.lastMs / 1000).toFixed(1) + ' s' : '—';
+    $('#modelTag').textContent = st.model.replace('-versatile', '').toUpperCase();
+    if (!S.tools.length) { S.tools = st.tools; renderTools(); }
+    const ok = st.key_set; $('#sysstat').classList.toggle('bad', !ok); $('#sysmsg').textContent = ok ? 'ALL SYSTEMS OPERATIONAL' : 'BASIC MODE · NO AI KEY';
+    S.uptime = st.uptime_s; paintUptime();
+  } catch (e) { $('#sysstat').classList.add('bad'); $('#sysmsg').textContent = 'BACKEND OFFLINE'; }
+}
+function paintUptime() { const s = S.uptime || 0, d = Math.floor(s / 86400), hh = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); $('#uptime').textContent = d ? `${d}d ${hh}h` : hh ? `${hh}h ${m}m` : `${m}m ${s % 60}s`; }
+async function pingNet() { const t0 = performance.now(); try { await API('/api/health'); $('#net').textContent = 'Online · ' + Math.round(performance.now() - t0) + ' ms'; } catch { $('#net').textContent = 'Offline'; } }
+async function pullWeather() { try { const w = await API('/api/weather?city=' + encodeURIComponent(S.cfg.city)); $('#wx').textContent = w.error ? (w.error === 'unreachable' ? '—' : S.cfg.city + '?') : `${Math.round(w.now_c)}°C ${w.conditions}`; } catch { $('#wx').textContent = '—'; } }
+function tickClock() { const n = new Date(); $('#time').textContent = n.toLocaleTimeString([], { hour12: true }); $('#date').textContent = n.toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).toUpperCase(); if (S.uptime != null) { S.uptime++; paintUptime(); } }
+
+/* ============================================================ wiring */
+const CMDS = [
+  'Add a task to call the supplier tomorrow at 4 PM', 'What is the weather in Karachi?', 'I spent 1500 on lunch with a client',
+  'Summarize my expenses this week', 'Draft an email to Ahmed about the quotation', 'Search the latest news about AI',
+  'What are my open tasks?', 'Save a note: client wants a 10 percent discount', 'Calculate 18 percent tax on 250000',
+];
+CMDS.forEach(c => $('#vcList').append(h('div', { class: 'vc', onclick: () => send(c) }, h('i'), c)));
+
+$('#talk').onclick = () => { if (S.listening) stopListening(); else startListening(); };
+$('#qaVoice').onclick = () => startListening();
+$('#qaType').onclick = () => $('#typeIn').focus();
+$('#qaBrief').onclick = () => send(`Give me my briefing: today's date and time, the weather in ${S.cfg.city}, my open tasks, and my expenses for this week. Keep it short.`);
+$('#typeForm').onsubmit = e => { e.preventDefault(); const v = $('#typeIn').value.trim(); if (v) { $('#typeIn').value = ''; send(v); } };
+$('#newTask').onclick = async () => { const t = prompt('New task'); if (t) { await API(q('/api/tasks'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: t }) }); refreshAll(); } };
+$('#bell').onclick = () => toast($('#bellN').textContent === '0' ? 'No approvals waiting.' : 'Approvals are in the “Needs You” panel.');
+function hardStop() { if (S.abort) S.abort.abort(); stopSpeaking(); stopListening(); S.cfg.hands = false; $('#tHands').checked = false; saveCfg(); setState('idle'); }
+$('#stopBtn').onclick = hardStop; addEventListener('keydown', e => { if (e.key === 'Escape') hardStop(); });
+
+['Speak:speak', 'Hands:hands', 'Wake:wake'].forEach(p => { const [id, k] = p.split(':'); const el = $('#t' + id); el.checked = !!S.cfg[k]; el.onchange = () => { S.cfg[k] = el.checked; saveCfg(); if (k === 'speak' && !el.checked) stopSpeaking(); if (k === 'hands' && el.checked && !S.busy) startListening(); }; });
+
+$$('.tab').forEach(t => t.onclick = () => { $$('.tab').forEach(x => x.classList.toggle('on', x === t)); $$('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t.dataset.v)); if (t.dataset.v === 'log') renderLog(); });
+
+function applyCfg() { $('#cmdrName').textContent = S.cfg.name; $('#avatar').textContent = (S.cfg.name[0] || 'C').toUpperCase(); }
+$('#sName').value = S.cfg.name; $('#sCity').value = S.cfg.city; $('#sLang').value = S.cfg.lang; $('#sRate').value = S.cfg.rate;
+$('#sName').oninput = e => { S.cfg.name = e.target.value || 'Commander'; saveCfg(); applyCfg(); };
+$('#sCity').onchange = e => { S.cfg.city = e.target.value; saveCfg(); pullWeather(); };
+$('#sLang').onchange = e => { S.cfg.lang = e.target.value; saveCfg(); };
+$('#sVoice').onchange = e => { S.cfg.voice = e.target.value; saveCfg(); };
+$('#sRate').oninput = e => { S.cfg.rate = e.target.value; saveCfg(); };
+$('#sTest').onclick = () => { const was = S.cfg.speak; S.cfg.speak = true; speak(`Hello ${S.cfg.name}. Jarvis is online and ready.`, () => S.cfg.speak = was); };
+$('#sReset').onclick = () => { if (confirm('Start a fresh session? Your current tasks, expenses and notes stay on the server under the old session and will no longer show.')) { store.set('jarvis.sid', uid()); store.set('jarvis.log', []); location.reload(); } };
+
+applyCfg(); renderLog(); setState('idle'); refreshAll(); pingNet(); pullWeather(); tickClock();
+setInterval(tickClock, 1000); setInterval(pingNet, 20000); setInterval(pullWeather, 900000); setInterval(() => refreshAll(true), 30000);
+</script>
+</body>
+</html>
